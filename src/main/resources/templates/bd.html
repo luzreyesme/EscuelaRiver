@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base de datos - Escuela Deportiva River</title>
+<link rel="stylesheet" th:href="@{/css/estilo.css}">
+<link rel="icon" type="image/png" th:href="@{/img/escudo.png}">
+</head>
+<body>
+<div th:replace="~{fragments :: barra('bd')}"></div>
+
+<main class="pagina">
+    <section class="panel">
+        <h1>Contenido de la base de datos</h1>
+        <p class="sub">Vista de solo lectura de las tablas guardadas (para verificar los datos). Los nombres de columna son los de la base.</p>
+
+        <h2 th:text="'Tabla alumno (' + ${#lists.size(alumnos)} + ' filas)'">alumno</h2>
+        <div class="tabla-scroll">
+        <table>
+            <thead><tr><th>id</th><th>nombre</th><th>dni</th><th>celular</th></tr></thead>
+            <tbody>
+                <tr th:each="a : ${alumnos}">
+                    <td th:text="${a.id}">1</td><td th:text="${a.nombre}">Nombre</td>
+                    <td th:text="${a.dni}">DNI</td><td th:text="${a.celular}">Cel</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+
+        <h2 th:text="'Tabla matricula (' + ${#lists.size(matriculas)} + ' filas)'">matricula</h2>
+        <div class="tabla-scroll">
+        <table>
+            <thead><tr><th>id</th><th>alumno_id</th><th>tipo_matricula</th><th>disciplina</th><th>fecha_inicio</th>
+                <th>meses_contratados</th><th>monto_mensual</th><th>anulada</th><th>renovada</th></tr></thead>
+            <tbody>
+                <tr th:each="m : ${matriculas}">
+                    <td th:text="${m.id}">1</td><td th:text="${m.alumno.id}">1</td>
+                    <td th:text="${m.tipoMatricula}">NUEVA</td><td th:text="${m.disciplina}">Fútbol</td>
+                    <td th:text="${#temporals.format(m.fechaInicio, 'yyyy-MM-dd')}">2026-01-01</td>
+                    <td th:text="${m.mesesContratados}">3</td>
+                    <td th:text="${#numbers.formatDecimal(m.montoMensual, 1, 'COMMA', 2, 'POINT')}">80.00</td>
+                    <td th:text="${m.anulada}">false</td><td th:text="${m.renovada}">false</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+
+        <h2 th:text="'Tabla pago (' + ${#lists.size(pagos)} + ' filas)'">pago</h2>
+        <div class="tabla-scroll">
+        <table>
+            <thead><tr><th>id</th><th>matricula_id</th><th>fecha</th><th>monto</th></tr></thead>
+            <tbody>
+                <tr th:each="p : ${pagos}">
+                    <td th:text="${p.id}">1</td><td th:text="${p.matricula.id}">1</td>
+                    <td th:text="${#temporals.format(p.fecha, 'yyyy-MM-dd')}">2026-01-01</td>
+                    <td th:text="${#numbers.formatDecimal(p.monto, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

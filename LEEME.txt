@@ -14,6 +14,11 @@ ESTRUCTURA DEL PROYECTO
 - config/LoginConfig.java     : protege todas las pantallas (exige iniciar sesión).
 - controller/                 : MatriculaController (matrículas, pagos, reportes) y LoginController.
 
+VER LOS DATOS GUARDADOS (evidencia para el informe)
+- Con la sesión iniciada, abra http://localhost:8086/bd : muestra en solo lectura las tablas
+  alumno, matricula y pago con sus columnas reales (id, alumno_id, matricula_id, montos...).
+  Sirve para comprobar el mismo ID que se ve en pantalla, sin instalar una consola de base de datos.
+
 RENOVACIÓN (nueva matrícula de tipo RENOVACION)
 - Al elegir el tipo RENOVACION aparece un buscador: se escribe nombre o DNI y se elige al
   alumno ya registrado. Nombre, DNI y celular se cargan solos y quedan bloqueados.
