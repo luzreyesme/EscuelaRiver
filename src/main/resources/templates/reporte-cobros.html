@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte de cobros</title>
+<link rel="stylesheet" th:href="@{/css/estilo.css}">
+<link rel="icon" type="image/png" th:href="@{/img/escudo.png}">
+</head>
+<body>
+<div th:replace="~{fragments :: barra('reportes')}"></div>
+
+<main class="pagina estrecha" style="max-width:1080px">
+<div class="panel">
+    <h1>Reporte de cobros</h1>
+    <p class="sub">Escuela Deportiva River. Detalle de pagos recibidos; no incluye matrículas anuladas.</p>
+
+    <!-- ============ Filtros ============ -->
+    <form class="filtros-reporte" th:action="@{/reportes/cobros}" method="get">
+        <div class="campo">
+            <label for="mes">Mes del pago</label>
+            <input type="month" id="mes" name="mes" th:value="${mes}">
+        </div>
+        <div class="campo">
+            <label for="alumno">Alumno (nombre o DNI)</label>
+            <input type="text" id="alumno" name="alumno" th:value="${alumno}"
+                   list="listaAlumnos" placeholder="Ej.: Ana o 70123456" autocomplete="off">
+            <datalist id="listaAlumnos">
+                <option th:each="n : ${nombresAlumnos}" th:value="${n}"></option>
+            </datalist>
+        </div>
+        <div class="campo">
+            <label for="disciplina">Disciplina</label>
+            <select id="disciplina" name="disciplina">
+                <option value="">Todas las disciplinas</option>
+                <option th:each="d : ${disciplinas}" th:value="${d}" th:text="${d}"
+                        th:selected="${d == disciplina}">Fútbol</option>
+            </select>
+        </div>
+        <div class="botones">
+            <button class="boton" type="submit">Filtrar</button>
+            <a class="boton claro" th:href="@{/reportes/cobros}">Limpiar</a>
+        </div>
+    </form>
+
+    <div class="error" th:if="${errorMes != null}" th:text="${errorMes}">Error</div>
+
+    <div class="chips" th:if="${hayFiltros}">
+        <span class="chip" th:if="${mes != ''}" th:text="'Mes: ' + ${mes}">Mes</span>
+        <span class="chip" th:if="${alumno != null and !#strings.isEmpty(alumno)}" th:text="'Alumno: ' + ${alumno}">Alumno</span>
+        <span class="chip" th:if="${disciplina != null and !#strings.isEmpty(disciplina)}" th:text="'Disciplina: ' + ${disciplina}">Disciplina</span>
+    </div>
+
+    <!-- ============ Indicadores (según los filtros) ============ -->
+    <div class="kpis">
+        <div class="kpi">
+            <div class="valor" th:text="${totalPagos}">0</div>
+            <div class="texto">Pagos registrados</div>
+        </div>
+        <div class="kpi ok">
+            <div class="valor" th:text="${'S/ ' + #numbers.formatDecimal(cobradoGeneral, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</div>
+            <div class="texto">Dinero cobrado</div>
+        </div>
+        <div class="kpi">
+            <div class="valor" th:text="${alumnosConPago}">0</div>
+            <div class="texto">Alumnos que pagaron</div>
+        </div>
+        <div class="kpi">
+            <div class="valor" th:text="${'S/ ' + #numbers.formatDecimal(promedioPago, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</div>
+            <div class="texto">Promedio por pago</div>
+        </div>
+        <div class="kpi alerta">
+            <div class="valor" th:text="${'S/ ' + #numbers.formatDecimal(saldoPendiente, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</div>
+            <div class="texto">Saldo por cobrar (alumno/disciplina filtrados)</div>
+        </div>
+    </div>
+
+    <!-- ============ Detalle de pagos ============ -->
+    <h3>Detalle de pagos</h3>
+    <div class="tabla-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th><th>Alumno</th><th>DNI</th><th>Disciplina</th>
+                <th class="num">Monto</th><th class="num">Saldo de la matrícula</th><th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="p : ${detalle}">
+                <td class="nowrap" th:text="${#temporals.format(p.fecha, 'dd/MM/yyyy')}">01/01/2026</td>
+                <td th:text="${p.alumno}">Alumno</td>
+                <td th:text="${p.dni}">70123456</td>
+                <td th:text="${p.disciplina}">Fútbol</td>
+                <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(p.monto, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(p.saldoMatricula, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                <td><a class="btn azul" th:href="@{/matriculas/{id}/historial(id=${p.matriculaId})}">Historial</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(detalle)}">
+                <td colspan="7" class="vacio">No hay pagos que coincidan con los filtros.</td>
+            </tr>
+        </tbody>
+        <tfoot th:unless="${#lists.isEmpty(detalle)}">
+            <tr>
+                <td colspan="4">Total</td>
+                <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(cobradoGeneral, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                <td colspan="2"></td>
+            </tr>
+        </tfoot>
+    </table>
+    </div>
+
+    <!-- ============ Resúmenes ============ -->
+    <h3>Resumen por disciplina</h3>
+    <table>
+        <thead>
+            <tr><th>Disciplina</th><th class="num">Pagos</th><th class="num">Cobrado</th><th>% del total cobrado</th></tr>
+        </thead>
+        <tbody>
+            <tr th:each="fila : ${porDisciplina}">
+                <td th:text="${fila.disciplina}">Fútbol</td>
+                <td class="num" th:text="${fila.pagos}">0</td>
+                <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(fila.cobrado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                <td>
+                    <span th:text="${#numbers.formatDecimal(fila.porcentaje, 1, 'COMMA', 1, 'POINT') + ' %'}">0 %</span>
+                    <div class="barrita"><div th:style="'width:' + ${fila.porcentaje} + '%'"></div></div>
+                </td>
+            </tr>
+        </tbody>
+        <tfoot>
+            <tr>
+                <td>Total</td>
+                <td class="num" th:text="${totalPagos}">0</td>
+                <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(cobradoGeneral, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <h3>Cobros por mes</h3>
+    <p class="sub">Según la fecha en que se registró cada pago.</p>
+    <table>
+        <thead>
+            <tr><th>Mes</th><th class="num">Pagos registrados</th><th class="num">Monto cobrado</th></tr>
+        </thead>
+        <tbody>
+            <tr th:each="fila : ${porMes}">
+                <td th:text="${fila.mes}">Septiembre 2026</td>
+                <td class="num" th:text="${fila.pagos}">0</td>
+                <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(fila.cobrado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(porMes)}">
+                <td colspan="3" class="vacio">No hay pagos que coincidan con los filtros.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="pie-form">
+        <a class="boton claro" th:href="@{/pagos}">Volver a pagos</a>
+    </div>
+</div>
+</main>
+</body>
+</html>

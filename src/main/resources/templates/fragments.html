@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Barra superior compartida por todas las pantallas -->
+<header class="barra" th:fragment="barra(activa)">
+    <a class="marca" th:href="@{/matriculas}">
+        <img th:src="@{/img/escudo.png}" alt="Escudo de la Escuela Deportiva River">
+        <span class="marca-texto">
+            <b>ESCUELA DEPORTIVA RIVER</b>
+            <small>Matrículas y pagos</small>
+        </span>
+    </a>
+    <nav>
+        <a th:href="@{/matriculas}" th:classappend="${activa == 'matriculas'} ? 'activo'">Matrículas</a>
+        <a th:href="@{/pagos}" th:classappend="${activa == 'pagos'} ? 'activo'">Pagos</a>
+        <a th:href="@{/reportes/cobros}" th:classappend="${activa == 'reportes'} ? 'activo'">Reportes</a>
+        <a class="nav-boton" th:href="@{/matriculas/nueva}">+ Nueva matrícula</a>
+        <form class="sesion" th:action="@{/logout}" method="post">
+            <span class="usuario" th:if="${usuarioActual != null}" th:text="${usuarioActual}">Usuario</span>
+            <button type="submit" title="Cerrar sesión">Salir</button>
+        </form>
+    </nav>
+</header>
+</body>
+</html>

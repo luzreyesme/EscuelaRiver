@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historial de pagos</title>
+<link rel="stylesheet" th:href="@{/css/estilo.css}">
+<link rel="icon" type="image/png" th:href="@{/img/escudo.png}">
+</head>
+<body>
+<div th:replace="~{fragments :: barra('matriculas')}"></div>
+
+<main class="pagina estrecha">
+<div class="panel">
+    <h1>Historial de pagos</h1>
+
+    <div class="resumen">
+        Alumno: <b th:text="${matricula.nombreAlumno}">Alumno</b>
+        (DNI <span th:text="${matricula.dni}">00000000</span>)<br>
+        Disciplina: <b th:text="${matricula.disciplina}">Disciplina</b> |
+        Tipo: <b th:text="${matricula.tipoMatricula}">NUEVA</b><br>
+        Periodo:
+        <b th:text="${#temporals.format(matricula.fechaInicio, 'dd/MM/yyyy')}">01/01/2026</b>
+        al
+        <b th:text="${#temporals.format(matricula.fechaFin, 'dd/MM/yyyy')}">01/02/2026</b>
+        (<span th:text="${matricula.mesesContratados}">1</span> mes(es) ×
+        <span th:text="${'S/ ' + #numbers.formatDecimal(matricula.montoMensual, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</span>)<br>
+        Total a pagar:
+        <b th:text="${'S/ ' + #numbers.formatDecimal(matricula.montoTotal, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</b><br>
+        Estado:
+        <span th:class="${matricula.estadoPago == 'PAGO PENDIENTE'} ? 'saldo' : 'ok'"
+              th:text="${matricula.estadoPago}">PAGO PENDIENTE</span>
+    </div>
+
+    <div class="aviso-caja" th:if="${matricula.anulada}">
+        Esta matrícula está ANULADA; el historial se conserva solo para consulta.
+    </div>
+
+    <table>
+        <thead>
+            <tr><th>N.°</th><th>Fecha del pago</th><th class="num">Monto</th></tr>
+        </thead>
+        <tbody>
+            <tr th:each="pago, fila : ${matricula.pagos}">
+                <td th:text="${fila.count}">1</td>
+                <td th:text="${#temporals.format(pago.fecha, 'dd/MM/yyyy')}">01/01/2026</td>
+                <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(pago.monto, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(matricula.pagos)}">
+                <td colspan="3" class="vacio">Aún no se registran pagos.</td>
+            </tr>
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="2">Total pagado</td>
+                <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(matricula.montoPagado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+            </tr>
+            <tr>
+                <td colspan="2">Saldo pendiente</td>
+                <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(matricula.saldoPendiente, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="pie-form">
+        <a class="boton naranja"
+           th:if="${matricula.estadoPago == 'PAGO PENDIENTE' and !matricula.anulada}"
+           th:href="@{/matriculas/{id}/pago(id=${matricula.id})}">Registrar pago</a>
+        <a class="boton claro" th:href="@{/matriculas}">Volver al listado</a>
+    </div>
+</div>
+</main>
+</body>
+</html>

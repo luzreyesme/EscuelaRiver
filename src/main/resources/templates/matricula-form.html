@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registrar matrícula</title>
+<link rel="stylesheet" th:href="@{/css/estilo.css}">
+<link rel="icon" type="image/png" th:href="@{/img/escudo.png}">
+</head>
+<body>
+<div th:replace="~{fragments :: barra('matriculas')}"></div>
+
+<main class="pagina estrecha">
+<div class="panel formulario">
+    <h1 th:text="${titulo}">Registrar matrícula</h1>
+    <p class="sub">Escuela Deportiva River</p>
+
+    <div class="error" th:if="${error}" th:text="${error}">Mensaje de error</div>
+
+    <form th:action="@{/matriculas/guardar}"
+          th:object="${matricula}" method="post">
+
+        <!-- Se llena al renovar una matrícula finalizada (botón Renovar o búsqueda) -->
+        <input type="hidden" id="renovacionDe" name="renovacionDe" th:value="${renovacionDe}">
+
+        <label>Tipo de matrícula</label>
+        <select th:field="*{tipoMatricula}" required>
+            <option value="">Seleccione</option>
+            <option value="NUEVA">NUEVA</option>
+            <option value="RENOVACION">RENOVACION</option>
+        </select>
+
+        <!-- Solo en renovación: buscar al alumno ya registrado -->
+        <div id="bloqueBuscar" class="buscar-alumno" style="display:none">
+            <label for="buscador">Buscar alumno registrado <small>(nombre o DNI)</small></label>
+            <input type="text" id="buscador" autocomplete="off"
+                   placeholder="Escriba al menos 2 letras o dígitos">
+            <div id="resultados" class="resultados"></div>
+            <p class="ayuda" id="avisoRenovar">Seleccione al alumno de la lista: sus datos se cargan solos y no se pueden escribir.</p>
+        </div>
+
+        <label>Nombre del alumno</label>
+        <input type="text" th:field="*{nombreAlumno}" required>
+
+        <label>DNI del alumno <small>(8 dígitos)</small></label>
+        <input type="text" th:field="*{dni}" pattern="[0-9]{8}" maxlength="8"
+               title="Debe tener exactamente 8 dígitos" required>
+
+        <label>Celular del apoderado <small>(9 dígitos, empieza con 9)</small></label>
+        <input type="text" th:field="*{celular}" pattern="9[0-9]{8}" maxlength="9"
+               title="Debe tener 9 dígitos y empezar con 9" required>
+
+        <label>Disciplina</label>
+        <select th:field="*{disciplina}" required>
+            <option value="">Seleccione</option>
+            <option value="Fútbol">Fútbol</option>
+            <option value="Vóley">Vóley</option>
+            <option value="Básquet">Básquet</option>
+        </select>
+
+        <label>Fecha de inicio de clases</label>
+        <input type="date" th:field="*{fechaInicio}" required>
+
+        <label>Meses contratados</label>
+        <input type="number" th:field="*{mesesContratados}" min="1" required>
+
+        <label>Monto mensual (S/)</label>
+        <input type="number" th:field="*{montoMensual}"
+               min="0.01" step="0.01" required>
+
+        <label>Pago inicial (S/)
+            <small>(puede ser parcial; 0 si aún no paga)</small></label>
+        <input type="number" th:field="*{pagoInicial}" min="0" step="0.01" required>
+
+        <p class="resumen" id="resumen">
+            Complete inicio, meses y monto para ver fecha fin, total y saldo.
+        </p>
+
+        <div class="pie-form">
+            <button class="boton" type="submit">Guardar matrícula</button>
+            <a class="boton claro" th:href="@{/matriculas}">Cancelar</a>
+        </div>
+    </form>
+</div>
+</main>
+<script th:inline="javascript">
+    const URL_BUSCAR = /*[[@{/alumnos/buscar}]]*/ '/alumnos/buscar';
+</script>
+<script>
+    // Vista previa: fecha fin = inicio + meses; total = meses x monto.
+    const inicio = document.getElementById('fechaInicio');
+    const meses = document.getElementById('mesesContratados');
+    const monto = document.getElementById('montoMensual');
+    const pagado = document.getElementById('pagoInicial');
+    const resumen = document.getElementById('resumen');
+
+    function actualizar() {
+        if (!inicio.value || !meses.value || !monto.value) { return; }
+        const p = inicio.value.split('-');
+        const fin = new Date(p[0], p[1] - 1 + parseInt(meses.value), p[2]);
+        const dd = String(fin.getDate()).padStart(2, '0');
+        const mm = String(fin.getMonth() + 1).padStart(2, '0');
+        const totalNum = meses.value * monto.value;
+        const saldo = (totalNum - (parseFloat(pagado.value) || 0)).toFixed(2);
+        resumen.textContent = 'Fin de clases: ' + dd + '/' + mm + '/'
+            + fin.getFullYear() + '  |  Total: S/ ' + totalNum.toFixed(2)
+            + '  |  Saldo: S/ ' + saldo;
+    }
+    [inicio, meses, monto, pagado].forEach(e => e.addEventListener('input', actualizar));
+    actualizar();
+
+    // ---- Renovación: buscar alumno ya registrado y bloquear sus datos personales ----
+    const tipo = document.getElementById('tipoMatricula');
+    const nombre = document.getElementById('nombreAlumno');
+    const dni = document.getElementById('dni');
+    const celular = document.getElementById('celular');
+    const disciplina = document.getElementById('disciplina');
+    const renovacionDe = document.getElementById('renovacionDe');
+    const bloqueBuscar = document.getElementById('bloqueBuscar');
+    const buscador = document.getElementById('buscador');
+    const resultados = document.getElementById('resultados');
+    const personales = [nombre, dni, celular];
+    let temporizador = null;
+
+    function bloquear(si) {
+        personales.forEach(c => { c.readOnly = si; c.classList.toggle('bloqueado', si); });
+    }
+
+    function limpiarAlumno() {
+        personales.forEach(c => c.value = '');
+        renovacionDe.value = '';
+        buscador.value = '';
+        resultados.innerHTML = '';
+    }
+
+    function aplicarTipo(cambio) {
+        const renovacion = tipo.value === 'RENOVACION';
+        bloqueBuscar.style.display = renovacion ? 'block' : 'none';
+        bloquear(renovacion);
+        if (cambio) { limpiarAlumno(); }   // al cambiar de tipo se parte de cero
+        if (renovacion && dni.value) { buscador.value = nombre.value; }
+    }
+
+    function elegir(a) {
+        nombre.value = a.nombre;
+        dni.value = a.dni;
+        celular.value = a.celular;
+        disciplina.value = a.disciplina;
+        meses.value = a.meses;
+        monto.value = a.monto;
+        if (a.fechaFin) { inicio.value = a.fechaFin; }
+        renovacionDe.value = a.renovacionDe == null ? '' : a.renovacionDe;
+        buscador.value = a.nombre;
+        resultados.innerHTML = '';
+        actualizar();
+    }
+
+    function mostrar(lista) {
+        resultados.innerHTML = '';
+        if (lista.length === 0) {
+            const vacio = document.createElement('div');
+            vacio.className = 'sin-resultados';
+            vacio.textContent = 'No hay alumnos registrados con ese dato.';
+            resultados.appendChild(vacio);
+            return;
+        }
+        lista.forEach(a => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = a.nombre + ' · DNI ' + a.dni + ' · ' + a.disciplina;
+            b.addEventListener('click', () => elegir(a));
+            resultados.appendChild(b);
+        });
+    }
+
+    buscador.addEventListener('input', () => {
+        clearTimeout(temporizador);
+        const q = buscador.value.trim();
+        if (q.length < 2) { resultados.innerHTML = ''; return; }
+        temporizador = setTimeout(() => {
+            fetch(URL_BUSCAR + '?q=' + encodeURIComponent(q))
+                .then(r => r.json()).then(mostrar)
+                .catch(() => { resultados.textContent = 'No se pudo buscar. Intente de nuevo.'; });
+        }, 250);
+    });
+
+    tipo.addEventListener('change', () => aplicarTipo(true));
+    aplicarTipo(false);
+</script>
+</body>
+</html>

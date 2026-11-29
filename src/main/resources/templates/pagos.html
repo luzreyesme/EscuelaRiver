@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagos - Escuela Deportiva River</title>
+<link rel="stylesheet" th:href="@{/css/estilo.css}">
+<link rel="icon" type="image/png" th:href="@{/img/escudo.png}">
+</head>
+<body>
+<div th:replace="~{fragments :: barra('pagos')}"></div>
+
+<main class="pagina">
+<div class="tablero">
+
+    <!-- ============ Columna principal: resumen, saldos y últimos pagos ============ -->
+    <div class="columna">
+        <section class="panel">
+            <h1>Pagos</h1>
+            <p class="sub">Escuela Deportiva River · Área Administrativa</p>
+
+            <div class="kpis">
+                <div class="kpi ok">
+                    <div class="valor" th:text="${'S/ ' + #numbers.formatDecimal(cobradoMes, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</div>
+                    <div class="texto">Cobrado este mes</div>
+                </div>
+                <div class="kpi">
+                    <div class="valor" th:text="${'S/ ' + #numbers.formatDecimal(cobrado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</div>
+                    <div class="texto">Total cobrado</div>
+                </div>
+                <div class="kpi alerta">
+                    <div class="valor" th:text="${'S/ ' + #numbers.formatDecimal(porCobrar, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</div>
+                    <div class="texto" th:text="'Por cobrar (' + ${conPagoPendiente} + ' pendientes)'">Por cobrar</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Matrículas con saldo pendiente</h2>
+            <div class="tabla-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Alumno</th><th>Disciplina</th><th class="num">Total</th>
+                        <th class="num">Pagado</th><th class="num">Saldo</th><th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="m : ${matriculasConSaldo}">
+                        <td class="alumno">
+                            <span th:text="${m.nombreAlumno}">Alumno</span>
+                            <small th:text="'DNI ' + ${m.dni}">DNI</small>
+                        </td>
+                        <td th:text="${m.disciplina}">Fútbol</td>
+                        <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(m.montoTotal, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                        <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(m.montoPagado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                        <td class="num saldo" th:text="${'S/ ' + #numbers.formatDecimal(m.saldoPendiente, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                        <td class="acciones">
+                            <a class="btn naranja" th:href="@{/matriculas/{id}/pago(id=${m.id})}">Pagar</a>
+                            <a class="btn azul" th:href="@{/matriculas/{id}/historial(id=${m.id})}">Historial</a>
+                            <a class="btn whatsapp" target="_blank" rel="noopener"
+                               th:if="${m.enlaceWhatsApp != null and m.vigencia == 'POR VENCER'}"
+                               th:href="${m.enlaceWhatsApp}">WhatsApp</a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(matriculasConSaldo)}">
+                        <td colspan="6" class="vacio">No hay saldos pendientes. ¡Todo al día!</td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Últimos pagos</h2>
+            <p class="sub">Los 10 pagos más recientes. Para buscar por mes, alumno o disciplina use el
+                <a th:href="@{/reportes/cobros}">reporte de cobros</a>.</p>
+            <div class="tabla-scroll">
+            <table>
+                <thead>
+                    <tr><th>Fecha</th><th>Alumno</th><th>Disciplina</th><th class="num">Monto</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="u : ${ultimosPagos}">
+                        <td th:text="${#temporals.format(u.fecha, 'dd/MM/yyyy')}">01/01/2026</td>
+                        <td th:text="${u.alumno}">Alumno</td>
+                        <td th:text="${u.disciplina}">Fútbol</td>
+                        <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(u.monto, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(ultimosPagos)}">
+                        <td colspan="4" class="vacio">Aún no hay pagos registrados.</td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- ============ Columna lateral: registrar pago y atajos ============ -->
+    <div class="columna">
+        <section class="panel">
+            <h2>Registrar nuevo pago</h2>
+            <div class="error" th:if="${param.errorPago != null}" th:text="${param.errorPago[0]}">Error</div>
+            <div class="exito" th:if="${param.okPago != null}">Pago registrado correctamente.</div>
+
+            <form th:action="@{/pagos}" method="post">
+                <div class="campo">
+                    <label for="matriculaId">Alumno con saldo pendiente</label>
+                    <select id="matriculaId" name="matriculaId" required>
+                        <option value="">Seleccione una matrícula</option>
+                        <option th:each="m : ${matriculasConSaldo}" th:value="${m.id}"
+                                th:text="${m.nombreAlumno + ' · ' + m.disciplina + ' · saldo S/ ' + #numbers.formatDecimal(m.saldoPendiente, 1, 'COMMA', 2, 'POINT')}">Alumno</option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="monto">Monto (S/)</label>
+                    <input type="number" id="monto" name="monto" step="0.01" min="0.01" placeholder="Monto" required>
+                </div>
+                <button class="boton ancho" style="margin-top:14px" type="submit">Procesar pago</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Atajos rápidos</h2>
+            <div class="atajos">
+                <a th:href="@{/matriculas/nueva}">Inscribir nuevo alumno</a>
+                <a th:href="@{/matriculas(vigencia='POR VENCER')}">Ver matrículas por vencer</a>
+                <a th:href="@{/matriculas(pago='PAGO PENDIENTE')}">Ver matrículas con pago pendiente</a>
+                <a th:href="@{/reportes/cobros}">Reporte de cobros</a>
+            </div>
+        </section>
+    </div>
+
+</div>
+</main>
+</body>
+</html>

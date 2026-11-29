@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editar matrícula</title>
+<link rel="stylesheet" th:href="@{/css/estilo.css}">
+<link rel="icon" type="image/png" th:href="@{/img/escudo.png}">
+</head>
+<body>
+<div th:replace="~{fragments :: barra('matriculas')}"></div>
+
+<main class="pagina estrecha">
+<div class="panel formulario">
+    <h1 th:text="'Editar matrícula N.° ' + ${matricula.id}">Editar matrícula</h1>
+
+    <p class="nota">
+        Solo se corrigen los datos personales. Las fechas, los meses, los montos
+        y los pagos no se modifican para mantener el historial consistente.
+        El nombre, el DNI y el celular pertenecen a la ficha del alumno, por lo
+        que el cambio se aplica a todas sus matrículas.
+    </p>
+
+    <div class="error" th:if="${error}" th:text="${error}">Error</div>
+
+    <form th:action="@{/matriculas/{id}/editar(id=${matricula.id})}"
+          th:object="${matricula}" method="post">
+
+        <label>Nombre del alumno</label>
+        <input type="text" th:field="*{nombreAlumno}" required>
+
+        <label>DNI del alumno <small>(8 dígitos)</small></label>
+        <input type="text" th:field="*{dni}" pattern="[0-9]{8}" maxlength="8"
+               title="Debe tener exactamente 8 dígitos" required>
+
+        <label>Celular del apoderado <small>(9 dígitos, empieza con 9)</small></label>
+        <input type="text" th:field="*{celular}" pattern="9[0-9]{8}" maxlength="9"
+               title="Debe tener 9 dígitos y empezar con 9" required>
+
+        <label>Disciplina</label>
+        <select th:field="*{disciplina}" required>
+            <option value="Fútbol">Fútbol</option>
+            <option value="Vóley">Vóley</option>
+            <option value="Básquet">Básquet</option>
+        </select>
+
+        <div class="pie-form">
+            <button class="boton" type="submit">Guardar cambios</button>
+            <a class="boton claro" th:href="@{/matriculas}">Cancelar</a>
+        </div>
+    </form>
+</div>
+</main>
+</body>
+</html>

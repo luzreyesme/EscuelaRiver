@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrículas - Escuela Deportiva River</title>
+<link rel="stylesheet" th:href="@{/css/estilo.css}">
+<link rel="icon" type="image/png" th:href="@{/img/escudo.png}">
+</head>
+<body>
+<div th:replace="~{fragments :: barra('matriculas')}"></div>
+
+<main class="pagina">
+    <!-- ============ Gestión de matrículas ============ -->
+    <section class="panel">
+        <h1>Matrículas</h1>
+        <p class="sub"><span th:text="${empresa}">Escuela</span> · <span th:text="${area}">Área</span></p>
+
+        <a class="boton ancho" th:href="@{/matriculas/nueva}">+ NUEVA MATRÍCULA</a>
+
+        <div class="kpis">
+            <div class="kpi">
+                <div class="valor" th:text="${registradas}">0</div>
+                <div class="texto">Matrículas registradas</div>
+            </div>
+            <div class="kpi ok">
+                <div class="valor" th:text="${alumnosActivos}">0</div>
+                <div class="texto">Alumnos activos</div>
+            </div>
+            <div class="kpi alerta">
+                <div class="valor" th:text="${conPagoPendiente}">0</div>
+                <div class="texto">Con pago pendiente</div>
+            </div>
+            <div class="kpi aviso">
+                <div class="valor" th:text="${porVencer}">0</div>
+                <div class="texto">Por vencer (7 días o menos)</div>
+            </div>
+        </div>
+
+        <form class="filtros" th:action="@{/matriculas}" method="get">
+            <input type="text" name="q" th:value="${q}" placeholder="Buscar por nombre o DNI">
+
+            <select name="disciplina">
+                <option value="">Todas las disciplinas</option>
+                <option th:each="d : ${disciplinas}" th:value="${d}" th:text="${d}"
+                        th:selected="${d == disciplina}">Fútbol</option>
+            </select>
+
+            <select name="pago">
+                <option value="">Todos los pagos</option>
+                <option th:each="p : ${estadosPago}" th:value="${p}" th:text="${p}"
+                        th:selected="${p == pago}">PAGO PENDIENTE</option>
+            </select>
+
+            <select name="vigencia">
+                <option value="">Toda vigencia</option>
+                <option th:each="v : ${vigencias}" th:value="${v}" th:text="${v}"
+                        th:selected="${v == vigencia}">VIGENTE</option>
+            </select>
+
+            <button class="boton" type="submit">Filtrar</button>
+            <a class="boton claro" th:href="@{/matriculas}">Limpiar</a>
+        </form>
+
+        <p class="resultado">
+            <span th:text="'Mostrando ' + ${#lists.size(matriculas)} + ' de ' + ${totalRegistros} + ' matrículas'">
+                Mostrando 0 de 0 matrículas
+            </span>
+            <a th:if="${anuladas > 0 and vigencia != 'ANULADA'}"
+               th:href="@{/matriculas(vigencia='ANULADA')}"
+               th:text="'· Ver anuladas (' + ${anuladas} + ')'">· Ver anuladas (0)</a>
+            <a th:if="${vigencia == 'ANULADA'}" th:href="@{/matriculas}">· Volver a las matrículas</a>
+        </p>
+
+        <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th><th>Alumno</th><th>Disciplina</th><th>Periodo</th>
+                    <th class="num">Total</th><th class="num">Pagado</th><th class="num">Saldo</th>
+                    <th>Vigencia</th><th>Pago</th><th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="matricula : ${matriculas}"
+                    th:classappend="${matricula.anulada} ? 'anulada' : ''">
+                    <td th:text="${matricula.id}">1</td>
+                    <td class="alumno">
+                        <span th:text="${matricula.nombreAlumno}">Alumno</span>
+                        <small th:text="'DNI ' + ${matricula.dni}">DNI</small>
+                        <small th:text="'Cel. ' + ${matricula.celular}">Cel.</small>
+                    </td>
+                    <td>
+                        <span th:text="${matricula.disciplina}">Disciplina</span>
+                        <small th:text="${matricula.tipoMatricula}">NUEVA</small>
+                    </td>
+                    <td class="periodo">
+                        <span th:text="${#temporals.format(matricula.fechaInicio, 'dd/MM/yyyy')}">01/01/2026</span>
+                        –
+                        <span th:text="${#temporals.format(matricula.fechaFin, 'dd/MM/yyyy')}">01/02/2026</span>
+                        <small th:text="${matricula.mesesContratados + ' mes(es)'}">1 mes(es)</small>
+                    </td>
+                    <td class="num">
+                        <span th:text="${'S/ ' + #numbers.formatDecimal(matricula.montoTotal, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</span>
+                        <small th:text="${matricula.mesesContratados + ' × S/ ' + #numbers.formatDecimal(matricula.montoMensual, 1, 'COMMA', 2, 'POINT')}">1 × S/ 0.00</small>
+                    </td>
+                    <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(matricula.montoPagado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                    <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(matricula.saldoPendiente, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                    <td class="sinlinea">
+                        <span class="badge" th:text="${matricula.vigencia}"
+                              th:classappend="${#strings.replace(matricula.vigencia,' ','-')}"
+                              th:title="${matricula.vigencia == 'POR VENCER'} ? ${matricula.diasRestantes + ' día(s) para el fin de clases'} : null">VIGENTE</span>
+                    </td>
+                    <td class="sinlinea">
+                        <span class="badge" th:text="${matricula.estadoPago == 'PAGO COMPLETO'} ? 'Pagado' : 'Pendiente'"
+                              th:classappend="${#strings.replace(matricula.estadoPago,' ','-')}">Pendiente</span>
+                    </td>
+                    <td class="acciones">
+                        <a class="btn azul"
+                           th:href="@{/matriculas/{id}/historial(id=${matricula.id})}">Historial</a>
+
+                        <th:block th:unless="${matricula.anulada}">
+                            <a class="btn naranja"
+                               th:if="${matricula.estadoPago == 'PAGO PENDIENTE'}"
+                               th:href="@{/matriculas/{id}/pago(id=${matricula.id})}">Pagar</a>
+
+                            <a class="btn verde"
+                               th:if="${matricula.vigencia == 'FINALIZADA' and !matricula.renovada}"
+                               th:href="@{/matriculas/{id}/renovar(id=${matricula.id})}">Renovar</a>
+                            <span class="tag" th:if="${matricula.renovada}">Renovada</span>
+
+                            <a class="btn whatsapp" target="_blank" rel="noopener"
+                               th:if="${matricula.vigencia == 'POR VENCER' and matricula.enlaceWhatsApp != null}"
+                               th:href="${matricula.enlaceWhatsApp}"
+                               title="Enviar recordatorio por WhatsApp al apoderado">WhatsApp</a>
+
+                            <a class="btn gris"
+                               th:href="@{/matriculas/{id}/editar(id=${matricula.id})}">Editar</a>
+
+                            <!-- Sin pagos: se borra de verdad. Con pagos: solo se anula (conserva el historial). -->
+                            <form class="en-linea" method="post"
+                                  th:if="${#lists.isEmpty(matricula.pagos)}"
+                                  th:action="@{/matriculas/{id}/quitar(id=${matricula.id})}"
+                                  onsubmit="return confirm('¿Eliminar esta matrícula? No tiene pagos registrados y se borrará definitivamente.');">
+                                <button class="btn rojo icono" type="submit"
+                                        title="Eliminar matrícula (no tiene pagos)"
+                                        aria-label="Eliminar matrícula"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+                            </form>
+                            <form class="en-linea" method="post"
+                                  th:unless="${#lists.isEmpty(matricula.pagos)}"
+                                  th:action="@{/matriculas/{id}/quitar(id=${matricula.id})}"
+                                  onsubmit="return confirm('¿Quitar esta matrícula? Tiene pagos registrados, por eso se anula y se conserva el historial.');">
+                                <button class="btn rojo icono" type="submit"
+                                        title="Anular matrícula (conserva el historial de pagos)"
+                                        aria-label="Anular matrícula"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+                            </form>
+                        </th:block>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(matriculas)}">
+                    <td colspan="10" class="vacio">No hay matrículas que coincidan con la búsqueda.</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+</main>
+</body>
+</html>

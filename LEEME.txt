@@ -1,0 +1,67 @@
+ESCUELA DEPORTIVA RIVER - Spring MVC + Spring Data JPA con base de datos H2 embebida
+======================================================================
+
+Los datos se guardan de forma persistente en una base de datos H2 embebida.
+Al iniciar por primera vez (si las tablas están vacías), se cargan automáticamente
+los datos de ejemplo (Ana, Luis y Carlos).
+
+ESTRUCTURA DEL PROYECTO
+- application.properties      : base de datos H2 embebida y JPA.
+- model/                      : entidades JPA: Alumno, Matricula, Pago y Usuario (login).
+- repository/                 : repositorios Spring Data JPA.
+- service/                    : lógica de negocio y transacciones.
+- config/DatosIniciales.java  : crea el usuario administrador y los datos de ejemplo.
+- config/LoginConfig.java     : protege todas las pantallas (exige iniciar sesión).
+- controller/                 : MatriculaController (matrículas, pagos, reportes) y LoginController.
+
+RENOVACIÓN (nueva matrícula de tipo RENOVACION)
+- Al elegir el tipo RENOVACION aparece un buscador: se escribe nombre o DNI y se elige al
+  alumno ya registrado. Nombre, DNI y celular se cargan solos y quedan bloqueados.
+  También se sugieren disciplina, meses, monto y fecha de inicio (fin de la matrícula anterior).
+- El servidor vuelve a tomar los datos personales de la ficha registrada, y si el DNI no existe
+  rechaza la renovación. Con NUEVA los campos se escriben normalmente.
+
+SEGMENTOS (barra de navegación)
+- Matrículas : /matriculas  -> listado, filtros, nueva, editar, renovar, anular.
+- Pagos      : /pagos       -> resumen de cobros, saldos pendientes, registrar pago, últimos pagos.
+- Reportes   : /reportes/cobros -> detalle de pagos con filtros por MES, ALUMNO (nombre o DNI)
+               y DISCIPLINA; los indicadores y resúmenes se recalculan según el filtro.
+
+LOGIN
+- Al abrir la aplicación se pide usuario y contraseña (http://localhost:8086).
+- Usuario inicial: admin   Contraseña inicial: admin123
+  (se crea solo la primera vez; puede cambiarlos con las variables de entorno
+  RIVER_ADMIN_USUARIO y RIVER_ADMIN_CLAVE, o en application.properties, ANTES del primer arranque).
+- La contraseña se guarda con hash PBKDF2, no en texto plano. Botón "Salir" en la barra.
+
+BASE DE DATOS (H2 EMBEBIDA, SIN INSTALAR NADA)
+- Ya no se usa MySQL: la base H2 va dentro de la aplicación. No hay que instalar
+  MySQL ni Workbench, ni crear nada a mano.
+- Los datos se guardan en el archivo ./data/river_db.mv.db (se crea solo).
+  Para copiar los datos a otra computadora, copie la carpeta `data`.
+- Para guardar la base en otra carpeta/disco defina la variable de entorno DB_DIR.
+
+PUBLICAR EL LINK PÚBLICO (nube)
+- El proyecto incluye un Dockerfile: sirve en Render, Railway, Fly.io, etc.
+- Variables de entorno recomendadas en el hosting:
+  RIVER_ADMIN_CLAVE = una contraseña fuerte (por defecto admin123)
+  DB_DIR            = /data  (y monte allí un DISCO PERSISTENTE; sin disco, los datos
+                      se borran cada vez que el servicio se reinicia o se vuelve a publicar)
+  PORT              = lo define el hosting automáticamente
+- Cambie la clave del administrador ANTES del primer arranque en la nube: solo se
+  toma la primera vez que se crea el usuario.
+
+PASOS PARA EJECUTAR EN SU PC
+1. Importe el proyecto en Eclipse / Spring Tool Suite:
+   File > Import > Existing Maven Projects.
+   Luego clic derecho > Maven > Update Project (Force Update).
+2. Ejecute `IntroSpringMvcApplication.java` (Run As > Java Application).
+3. Abra http://localhost:8086 e inicie sesión (admin / admin123).
+
+BOTÓN DE BASURA (reemplaza a "Anular")
+- Matrícula SIN pagos registrados: se borra definitivamente (registro hecho por error).
+  Si era una renovación, la matrícula anterior vuelve a poder renovarse. Si el alumno
+  no tiene más matrículas, su ficha también se elimina.
+- Matrícula CON pagos registrados: solo se anula, para conservar el historial del dinero.
+- Las matrículas anuladas se ocultan del listado; use el enlace "Ver anuladas" o el
+  filtro de vigencia ANULADA para verlas.
